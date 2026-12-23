@@ -1,0 +1,42 @@
+# 用实际域名替换 live.example.com。需要独立的证书和独立的 server 块。
+server {
+    listen 80;
+    listen [::]:80;
+    server_name live.example.com;
+    access_log off;
+    location ^~ /.well-known/acme-challenge/ { root /var/www/live-studio-acme; }
+    location / { return 308 https://live.example.com$request_uri; }
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name live.example.com;
+    ssl_certificate /etc/letsencrypt/live/live.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/live.example.com/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    access_log off;
+    client_max_body_size 16k;
+    # 仅上传文件使用大请求体，避免给素材列表 /admin/api/media 加斜杠重定向。
+    location ~ ^/admin/api/media/[^/]+$ {
+        client_max_body_size 1g;
+        proxy_request_buffering off;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_pass http://127.0.0.1:8788;
+    }
+    location / {
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 90s;
+        proxy_pass http://127.0.0.1:8788;
+    }
+}

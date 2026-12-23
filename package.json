@@ -11,6 +11,9 @@
   },
   "scripts": {
     "start": "node src/start.mjs",
+    "site": "node src/start.mjs --site",
+    "init:admin": "node scripts/init-admin.mjs",
+    "smoke:site": "node scripts/smoke-site.mjs",
     "studio": "node src/server.mjs",
     "room": "node src/room.mjs",
     "test": "node --test",

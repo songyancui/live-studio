@@ -6,7 +6,8 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { ffmpegPath, root } from '../src/config.mjs';
+import { ffmpegPath } from '../src/config.mjs';
+import { createApp } from '../src/server.mjs';
 
 const host = '127.0.0.1';
 const children = [];
@@ -49,8 +50,11 @@ async function until(predicate, message, timeout = 15000) {
 }
 
 const dataDir = await mkdtemp(join(tmpdir(), 'live-rtmp-'));
+let app;
 try {
-  const port = await freePort();
+  app = await createApp({ dataDir });
+  await app.listen(0);
+  const port = app.server.address().port;
   let rtmpPort = await freePort();
   while (rtmpPort === port) rtmpPort = await freePort();
   const destination = `rtmp://${host}:${rtmpPort}/live/test`;
@@ -60,9 +64,6 @@ try {
     '-map', '0:v:0', '-map', '0:a:0', '-c', 'copy', '-flush_packets', '1', '-f', 'framecrc', 'pipe:1',
   ]);
   const receiver = listen();
-  launch(process.execPath, [join(root, 'src/server.mjs')], {
-    ...process.env, PORT: String(port), DATA_DIR: dataDir, FFMPEG_PATH: ffmpegPath,
-  });
 
   async function request(path = '', body) {
     const response = await fetch(api + path, {
@@ -110,6 +111,7 @@ try {
   for (const { stderr } of children) if (stderr) console.error(stderr.slice(-2500));
   throw error;
 } finally {
+  await app?.close();
   for (const { child, closed } of children.reverse()) {
     if (child.pid && child.exitCode === null && !child.signalCode) {
       child.kill('SIGTERM');

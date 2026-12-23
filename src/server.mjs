@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -44,6 +45,7 @@ function localOnly(req) {
 }
 
 export async function createApp({
+  internalToken,
   dataDir = resolve(process.env.DATA_DIR || join(root, '.data')),
   limit = Number(process.env.MAX_STREAMS || 3),
 } = {}) {
@@ -57,7 +59,6 @@ export async function createApp({
   let uploading = false;
 
   async function route(req, res) {
-    localOnly(req);
     const path = req.url.split('?')[0];
     const { method } = req;
     if (method === 'GET' && assets.has(path)) {
@@ -114,21 +115,31 @@ export async function createApp({
     throw new ApiError(404, '资源不存在或尚未生成');
   }
 
-  const server = createServer((req, res) => {
+  // 站点入口完成登录检查后在进程内调用。回环端口另行校验内部凭据。
+  function handle(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Content-Security-Policy', "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'");
-    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Referrer-Policy', 'same-origin');
     route(req, res).catch(err => {
       if (res.headersSent || res.destroyed) return;
       if (err instanceof ApiError) return send(res, err.status, { error: err.message });
       if (err.code === 'ENOENT') return send(res, 404, { error: '资源不存在或尚未生成' });
       send(res, 500, { error: '服务处理失败，请检查磁盘空间及读写权限' });
     });
+  }
+
+  const server = createServer((req, res) => {
+    try { localOnly(req); }
+    catch { return send(res, 403, { error: '只允许同源本机请求' }); }
+    if (internalToken && req.headers['x-studio-internal'] !== internalToken)
+      return send(res, 403, { error: '请使用站点管理入口' });
+    handle(req, res);
   });
 
   return {
     server,
+    handle,
     listen(port) {
       return new Promise((resolve, reject) => {
         server.once('error', reject).listen(port, '127.0.0.1', () => {
@@ -147,6 +158,8 @@ export async function createApp({
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (process.env.PUBLIC_ORIGIN || process.env.ADMIN_CONFIG || existsSync(join(root, 'config/admin.json')))
+    throw new Error('已启用管理员配置，请使用 npm run site 启动带鉴权的站点');
   const app = await createApp();
   try {
     await app.listen(Number(process.env.PORT || 8787));

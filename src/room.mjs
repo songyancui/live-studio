@@ -87,10 +87,11 @@ function field(input, label, max) {
   return value;
 }
 
-export function createRoom({ upstreamPort = Number(process.env.PORT || 8787), port = roomPort } = {}) {
+export function createRoom({ upstreamPort = Number(process.env.PORT || 8787), port = roomPort, site } = {}) {
   if (![port, upstreamPort].every(n => Number.isInteger(n) && n >= 0 && n <= 65535)
       || !upstreamPort || port === upstreamPort) throw new Error('请设置不同的有效 PORT 和 ROOM_PORT');
   const upstream = path => fetch('http://127.0.0.1:' + upstreamPort + path, {
+    headers: site ? { 'x-studio-internal': site.internalToken } : {},
     redirect: 'error', signal: AbortSignal.timeout(2500),
   });
   const clients = new Set();
@@ -180,7 +181,9 @@ export function createRoom({ upstreamPort = Number(process.env.PORT || 8787), po
   async function route(req, res) {
     const { host, origin } = req.headers;
     const suffix = req.socket.localPort === 80 ? '' : ':' + req.socket.localPort;
-    if (!['127.0.0.1' + suffix, 'localhost' + suffix].includes(host)
+    if (site) {
+      if (await site.handle(req, res)) return;
+    } else if (!['127.0.0.1' + suffix, 'localhost' + suffix].includes(host)
         || (origin && origin !== 'http://' + host)
       || (['cross-site', 'same-site'].includes(req.headers['sec-fetch-site'])
         && !(req.method === 'GET' && req.url === '/' && req.headers['sec-fetch-mode'] === 'navigate')))

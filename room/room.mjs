@@ -347,6 +347,8 @@ $('follow').onclick = () => {
   toast(active ? '已在本机关注该频道' : '已取消关注');
 };
 $('share').onclick = () => {
+  if (['127.0.0.1','localhost'].includes(location.hostname))
+    $('shareHint').textContent = '当前为本机直播，此地址仅能在这台电脑上打开。';
   $('roomUrl').value = location.origin + '/';
   $('shareBox').showModal();
 };
@@ -354,7 +356,7 @@ $('copyUrl').onclick = async () => {
   try {
     await navigator.clipboard.writeText($('roomUrl').value);
     $('shareBox').close();
-    toast('已复制本机观看地址');
+    toast('已复制观看地址');
   } catch { $('roomUrl').select(); }
 };
 for (const button of document.querySelectorAll('[data-close]')) button.onclick = () => button.closest('dialog').close();

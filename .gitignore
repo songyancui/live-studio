@@ -25,3 +25,8 @@ segment-*.ts
 /room/showroom/studio.hdr.gz
 /room/showroom/poster.png
 /room/showroom/viewer.js
+
+# Private site login and deployment settings
+/config/
+/admin.json
+*.htpasswd

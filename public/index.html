@@ -4,16 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>推流工作台 · Live Studio</title>
-  <link rel="icon" href="/logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles.css">
-  <script type="module" src="/app.mjs"></script>
+  <link rel="icon" href="./logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
 </head>
 <body>
   <header class="top"><div class="wrap line">
-    <div class="brand"><img src="/logo.svg" width="34" height="34" alt="">Live Studio</div>
+    <div class="brand"><img src="./logo.svg" width="34" height="34" alt="">Live Studio</div>
     <div class="line topLinks"><span id="health"><i class="dot"></i><span>正在连接</span></span><span class="divider"></span>
-      <a id="audience" class="link" data-icon="monitor" href="http://127.0.0.1:8788/" target="_blank" rel="noopener noreferrer">观众直播间</a>
+      <a id="audience" class="link" data-icon="monitor" href="/" target="_blank" rel="noopener noreferrer">观众直播间</a>
       <button class="link" id="help" data-icon="book">接入指南</button>
+      <form id="logout" method="post" action="/admin/logout" hidden>
+        <button class="link" type="submit">退出</button>
+      </form>
     </div>
   </div></header>
   <main class="wrap">
@@ -77,15 +80,16 @@
               </div>
               <div id="udpOptions" class="extra" hidden>
                 <label class="inline">127.0.0.1 <input aria-label="UDP 端口" id="port" type="number" min="1024" max="65535" value="23000"></label>
-                <p class="hint">先启动任务，再让数字人向此端口发送 MPEG-TS 音视频。</p>
+                <p class="hint">先启动任务，再让推流服务器上的数字人程序向此端口发送 MPEG-TS 音视频。</p>
               </div>
             </div>
             <div>
               <span class="label" id="dstLabel">输出目标</span>
               <div class="segments targets" role="group" aria-labelledby="dstLabel">
-                <label><input type="radio" name="target" value="local" checked><span data-icon="monitor">本地预览</span></label>
+                <label><input type="radio" name="target" value="local" checked><span id="hlsTarget" data-icon="monitor">本地预览</span></label>
                 <label><input type="radio" name="target" value="rtmp"><span data-icon="stream">RTMP 推流</span></label>
               </div>
+              <p class="hint" id="hlsHint" hidden>首个分片生成后，观众直播间会自动切换到此任务。</p>
               <div id="urlOptions" class="extra" hidden>
                 <input type="password" aria-label="推流地址" id="url" placeholder="rtmp(s)://服务器/路径/推流码" autocomplete="off">
                 <p class="hint" id="urlHint">请输入含推流码的完整地址，仅在本次服务运行期间保留。</p>
@@ -124,16 +128,17 @@
   <dialog id="guide">
     <div class="line sectionTitle"><h2 data-icon="book">接入指南</h2><button class="link" aria-label="关闭" data-icon="x" data-close></button></div>
     <article>
-      <h3>01　检查画面和声音</h3>
-      <p>选择测试信号或上传视频，先用本地预览检查编码。监看图每秒更新一次。启动几秒后可复制 HLS 地址，用本机 VLC 打开，或在支持 HLS 的浏览器中有声播放。</p>
+      <h3>01　直播间与监看</h3>
+      <p>选择测试信号或上传视频。启动 HLS 任务后，观众直播间会播放最近开播且已有分片的任务，包括测试信号。</p>
+      <p>监看图每秒更新一次。支持 HLS 的浏览器可直接有声播放。复制的 HLS 地址用于工作台监看。分享直播时，请打开「观众直播间」并复制页面地址。</p>
       <h3>02　向直播平台推流</h3>
-      <p>新建任务，选择 RTMP 推流。粘贴平台提供的完整地址（含推流码），确认方向和画质后开始推流。服务只在内存中保留地址，FFmpeg 运行时本机进程参数中可见推流码。</p>
+      <p>新建任务，选择 RTMP 推流。粘贴平台提供的完整地址（含推流码），确认方向和画质后开始推流。服务只在内存中保留地址，FFmpeg 运行时服务器进程参数中可见推流码。RTMP 任务仅发送至指定平台。</p>
       <h3>03　接入数字人</h3>
-      <p>选择实时输入，使用端口 23000 开始预览。然后在项目目录运行下方命令，用测试音视频模拟数字人的输出。</p>
+      <p>选择实时输入，使用端口 23000 启动任务。在推流服务器的项目目录运行下方命令，用测试音视频模拟数字人的输出。</p>
       <code>npm run demo:avatar</code>
-      <p>接入真实数字人时，将合成画面和声音同步封装为 MPEG-TS（H.264 + AAC），持续发送到对应的本机 UDP 端口。</p>
+      <p>接入真实数字人时，将合成画面和声音同步封装为 MPEG-TS（H.264 + AAC），在推流服务器上持续发送到对应的 UDP 端口。</p>
       <code>udp://127.0.0.1:23000?pkt_size=1316</code>
-      <p>关闭页面后任务继续运行。请在任务列表中选择任务再停止，或在终端中关闭服务。服务重启会清空任务，上传的素材保留在本地。</p>
+      <p>关闭页面后任务继续运行。要停止直播，请在任务列表中选择对应任务并停止。服务重启会清空任务，已上传的素材保留在服务器上。</p>
     </article>
   </dialog>
   <div id="toast" role="status" hidden></div>

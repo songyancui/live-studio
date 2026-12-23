@@ -1,6 +1,19 @@
 import { paintPoster } from './poster.mjs';
 
 const $ = id => document.getElementById(id);
+// 工作台可单独运行在根目录，也可经同源网关挂在 /admin/ 下。
+const studioBase = new URL('./', import.meta.url);
+const studioUrl = path => new URL(path, studioBase).href;
+const viaGateway = studioBase.pathname === '/admin/';
+const hlsAction = viaGateway ? '直播' : '预览';
+if (viaGateway) {
+  $('logout').hidden = false;
+  $('hlsTarget').textContent = '直播间 HLS';
+  $('start').lastElementChild.textContent = '开始直播';
+} else {
+  $('audience').port = 8788;
+}
+
 const paths = {
   layers:'M12 3 2 8l10 5 10-5zM2 12l10 5 10-5M2 16l10 5 10-5',
   book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
@@ -41,11 +54,12 @@ const form = $('config');
 const fields = form.elements;
 const labels = {starting:'启动中', running:'推流中', retrying:'重试中', stopped:'已停止', stopping:'停止中', failed:'启动失败', completed:'已结束'};
 let health, jobs = [], selected = null, busy = false, offline = true, initialized = false;
+let returningToLogin = false;
 let logKey, taskKey, toastTimer, refreshId = 0;
 const cleared = new Map();
 const current = () => jobs.find(job => job.id === selected);
-const hlsUrl = () => location.origin + '/hls/' + selected + '/index.m3u8';
-const status = job => job.status === 'running' && job.target === 'HLS' ? '预览中' : labels[job.status];
+const hlsUrl = () => studioUrl('hls/' + selected + '/index.m3u8');
+const status = job => job.status === 'running' && job.target === 'HLS' ? hlsAction + '中' : labels[job.status];
 const el = (tag, value, cls = '') => {
   const item = document.createElement(tag);
   item.textContent = value;
@@ -63,11 +77,19 @@ function toast(message) {
 }
 async function api(path, method = 'GET', data) {
   const file = data instanceof File;
-  const response = await fetch('/api/' + path, {
+  const response = await fetch(studioUrl('api/' + path), {
     method, body: file ? data : JSON.stringify(data),
     headers: data ? { 'Content-Type': file ? 'application/octet-stream' : 'application/json' } : {},
     signal: AbortSignal.timeout(file ? 300000 : 15000),
   });
+  if (viaGateway && response.status === 401) {
+    // 状态和任务列表会并行轮询，只发起一次登录跳转。
+    if (!returningToLogin) {
+      returningToLogin = true;
+      location.replace('/admin/');
+    }
+    throw new Error('登录已过期，请重新登录。');
+  }
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || '请求失败');
   return result;
@@ -75,11 +97,11 @@ async function api(path, method = 'GET', data) {
 
 function setHealth(info) {
   health = info;
-  $('audience').port = info?.roomPort || 8788;
+  if (!viaGateway && info?.roomPort) $('audience').port = info.roomPort;
   offline = !info;
   $('health').className = info?.ffmpeg ? 'ready' : 'failed';
   $('health').lastElementChild.textContent = !info ? '服务离线' : !info.ffmpeg ? '缺少 FFmpeg' : 'FFmpeg ' + info.ffmpeg;
-  showText('notice', !info ? '无法连接服务，正在重试。请检查本机服务是否已启动。' :
+  showText('notice', !info ? '无法连接推流服务，正在重试。请检查网络和服务状态。' :
     info.ffmpeg ? '' : '未检测到 FFmpeg，请设置 FFMPEG_PATH 后重启服务。');
 }
 
@@ -127,14 +149,14 @@ function render() {
   $('port').disabled = src !== 'udp';
   $('udpOptions').hidden = src !== 'udp';
   $('urlOptions').hidden = local;
+  $('hlsHint').hidden = !local || !!job?.active;
   $('url').required = !local && !job;
   $('url').placeholder = job ? job.target + ' · 推流地址已隐藏' : 'rtmp(s)://服务器/路径/推流码';
   $('urlHint').hidden = !!job;
   $('upload').hidden = !!job;
   const start = $('start');
-  const action = !job ? local ? '开始预览' : '开始推流' :
-    job.status === 'stopping' ? '正在停止…' : job.active ? job.target === 'HLS' ? '停止预览' : '停止推流' :
-      job.target === 'HLS' ? '重新预览' : '重新推流';
+  const action = job?.status === 'stopping' ? '正在停止…' :
+    (!job ? '开始' : job.active ? '停止' : '重新') + (local ? hlsAction : '推流');
   if (start.dataset.action !== action) {
     start.replaceChildren(icon(job?.active ? 'stop' : 'play'), el('span', action));
     start.classList.toggle('stop', !!job?.active);
@@ -158,12 +180,12 @@ function render() {
     String(Math.floor((job?.metrics.elapsed || 0) / unit) % (i ? 60 : Infinity)).padStart(2,'0')).join(':');
   $('sourceName').textContent = src === 'udp' ? '实时输入 · UDP ' + $('port').value :
     src === 'file' ? $('media').value || '视频文件' : '测试信号';
-  showText('waiting', job?.status === 'starting' ? src === 'udp' ? '等待本机音视频输入…' : '正在启动编码…' :
+  showText('waiting', job?.status === 'starting' ? src === 'udp' ? '等待 UDP 音视频输入…' : '正在启动编码…' :
     job?.status === 'retrying' ? '正在重试连接…' : '');
   const completed = job?.status === 'completed';
   const hasPreview = job?.previewAt && (running || completed) && !offline;
   if (hasPreview) {
-    const url = '/api/streams/' + job.id + '/preview.jpg?t=' + job.previewAt;
+    const url = studioUrl('api/streams/' + job.id + '/preview.jpg?t=' + job.previewAt);
     if ($('preview').getAttribute('src') !== url) $('preview').src = url;
   }
   $('poster').hidden = !!hasPreview;
@@ -209,7 +231,7 @@ function renderTasks() {
   list.replaceChildren();
   const running = jobs.filter(j => j.active).length;
   $('limits').textContent = '运行中 ' + running + ' / ' + (health?.limit ?? '—');
-  if (!jobs.length) list.append(el('p', '启动预览或推流后，任务会显示在这里。', 'empty'));
+  if (!jobs.length) list.append(el('p', '暂无任务', 'empty'));
   for (const job of jobs) {
     const row = el('div', '', 'line task');
     const info = el('button', '', 'taskInfo');
@@ -223,7 +245,7 @@ function renderTasks() {
       del.title = '删除任务';
       del.append(icon('trash'));
       del.onclick = async () => {
-        if (!confirm('删除任务“' + job.name + '”？本地素材将保留。')) return;
+        if (!confirm('删除任务“' + job.name + '”？已上传的素材将保留。')) return;
         try {
           await api('streams/' + job.id, 'DELETE');
           if (selected === job.id) selectJob(null);
@@ -239,7 +261,7 @@ function renderTasks() {
 async function loadMedia(chosen) {
   const { files } = await api('media');
   const select = $('media');
-  select.replaceChildren(new Option('选择本地视频素材', ''));
+  select.replaceChildren(new Option('选择已上传的视频', ''));
   files.forEach(({ name }) => select.add(new Option(name, name)));
   select.value = chosen || '';
 }
@@ -315,8 +337,8 @@ $('help').onclick = () => $('guide').showModal();
 for (const close of document.querySelectorAll('[data-close]')) close.onclick = () => close.closest('dialog').close();
 $('clear').onclick = () => { cleared.set(selected, Date.now()); renderLogs(current()); };
 $('copy').onclick = async () => {
-  try { await navigator.clipboard.writeText(hlsUrl()); toast('已复制本机 HLS 播放地址'); }
-  catch { prompt('本机 HLS 播放地址', hlsUrl()); }
+  try { await navigator.clipboard.writeText(hlsUrl()); toast('已复制工作台 HLS 监看地址'); }
+  catch { prompt('工作台 HLS 监看地址', hlsUrl()); }
 };
 $('audio').onclick = async () => {
   if (!$('player').hidden) { stopPlayer(); render(); return; }
@@ -324,7 +346,7 @@ $('audio').onclick = async () => {
   $('player').hidden = false;
   $('screen').classList.add('playing');
   try { await $('player').play(); }
-  catch { stopPlayer(); toast('播放失败，可复制 HLS 地址到 VLC 播放'); }
+  catch { stopPlayer(); toast(viaGateway ? '播放失败，请检查直播状态或刷新工作台' : '播放失败，可复制 HLS 地址到 VLC 播放'); }
   render();
 };
 $('fullscreen').onclick = async () => {

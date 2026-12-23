@@ -1,0 +1,46 @@
+[Unit]
+Description=Live Studio streaming service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/live-studio/app
+DynamicUser=yes
+User=live-studio
+StateDirectory=live-studio
+StateDirectoryMode=0700
+RuntimeDirectory=live-studio
+RuntimeDirectoryMode=0700
+LoadCredential=admin.json:/etc/live-studio/admin.json
+ExecStartPre=/usr/bin/install -m 0600 %d/admin.json /run/live-studio/admin.json
+Environment=ADMIN_CONFIG=/run/live-studio/admin.json
+Environment=DATA_DIR=/var/lib/live-studio
+Environment=FFMPEG_PATH=/opt/live-studio/bin/ffmpeg
+Environment=PUBLIC_ORIGIN=https://live.example.com
+Environment=ROOM_PORT=8788
+Environment=PORT=8787
+Environment=MAX_STREAMS=1
+EnvironmentFile=-/etc/live-studio/room.env
+ExecStart=/opt/live-studio/bin/node src/start.mjs --site
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=20
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0077
+Nice=5
+MemoryMax=800M
+TasksMax=160
+CPUQuota=150%
+
+[Install]
+WantedBy=multi-user.target
