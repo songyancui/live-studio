@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <meta name="color-scheme" content="dark">
+  <title>直播间 · Live Studio</title>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/room.css">
+  <script src="/hls.min.js" defer></script>
+  <script type="module" src="/room.mjs"></script>
+</head>
+<body>
+  <main id="room" aria-label="竖屏直播间">
+    <canvas id="ambient" width="36" height="64" aria-hidden="true"></canvas>
+    <section id="showroom" aria-label="理想 MEGA Home 3D 看车" hidden>
+      <button id="backToLive" data-icon="back">返回直播</button>
+    </section>
+    <div id="player">
+      <video id="video" muted autoplay playsinline disablepictureinpicture disableremoteplayback aria-label="直播画面"></video>
+      <div class="shade"></div>
+      <div id="state" role="status"><span class="spinner"></span><span>正在连接直播间</span></div>
+      <div id="miniControls">
+        <button id="miniReturn" aria-label="返回直播间，可拖动小窗" title="拖动小窗，点击返回直播间">
+          <span id="miniLive">直播中</span>
+          <i data-icon="full"></i>
+        </button>
+        <button id="miniSound" class="glass round" aria-label="开启声音"></button>
+      </div>
+      <div id="barrage" aria-hidden="true"></div>
+      <div id="hearts" aria-hidden="true"></div>
+      <header>
+        <div class="row">
+          <div class="host glass">
+            <div class="avatar"><i data-icon="host"></i><img id="cover" alt="" hidden></div>
+            <div class="hostInfo">
+              <strong id="channel">Live Studio</strong>
+              <div><span id="likes">0</span> 获赞</div>
+            </div>
+            <button id="follow" aria-pressed="false" data-icon="plus">关注</button>
+          </div>
+          <div class="tools">
+            <span id="online" class="glass" data-icon="people"><span>连接中</span></span>
+            <button id="more" class="glass round" data-icon="more" title="更多" aria-label="更多" aria-expanded="false"></button>
+          </div>
+        </div>
+        <div class="row sub">
+          <div class="caption">
+            <span id="live" hidden><i></i><i></i><i></i><i></i>直播中</span>
+            <h1 id="title">直播间</h1>
+          </div>
+          <button id="sound" class="glass round" data-icon="silent" title="开启声音" aria-label="开启声音"></button>
+        </div>
+      </header>
+      <div id="menu" class="panel" hidden>
+        <button id="identity" data-icon="person"><span id="nick"></span><small>修改昵称</small></button>
+        <button id="danmu" data-icon="chat" aria-pressed="true">弹幕<span class="switch"></span></button>
+        <button id="clean" data-icon="clean">清屏</button>
+        <button id="full" data-icon="full">全屏</button>
+      </div>
+      <button id="restore" class="round glass" data-icon="restore" hidden title="退出清屏" aria-label="退出清屏"></button>
+      <section class="interactions" aria-label="直播互动">
+        <div class="chatbody">
+          <div id="feed" aria-live="polite" role="log" aria-label="聊天消息"></div>
+          <button id="newMessage" hidden data-icon="down">有新消息</button>
+        </div>
+        <div class="bar">
+          <button id="carKey" class="glass round" title="小钥匙 · 3D 看车" aria-label="小钥匙，进入 3D 看车" aria-controls="showroom" hidden>
+            <svg viewBox="0 0 40 40" aria-hidden="true">
+              <defs>
+                <linearGradient id="goldKey" x1="0" x2=".65" y1="0" y2="1">
+                  <stop stop-color="#fffcd5"/><stop offset=".37" stop-color="#ffe576"/><stop offset=".7" stop-color="#ffc12e"/><stop offset="1" stop-color="#ff8912"/>
+                </linearGradient>
+                <path id="keyShape" fill-rule="evenodd" d="M16.2 18.7A11.6 11.6 0 1 1 22 24.5l-2.7 2.7h-4v4.1h-4.4v3.9H4.4v-6.1zM32 11.4a3.65 3.65 0 1 0-7.3 0 3.65 3.65 0 0 0 7.3 0"/>
+              </defs>
+              <use href="#keyShape" fill="#cd6813" y="1.7"/>
+              <use href="#keyShape" fill="url(#goldKey)" stroke="#ffe298" stroke-width=".7"/>
+              <path d="M18 19.8 6.4 31.4M18.7 11.7a9.2 9.2 0 0 1 8.5-7.1" stroke="#fffad6" stroke-width="1.7" stroke-linecap="round" fill="none"/>
+            </svg>
+            <span>3D看车</span>
+          </button>
+          <form id="composer" class="glass">
+            <span id="emojis" class="panel" hidden></span>
+            <input type="text" id="message" maxlength="120" placeholder="说点什么…" aria-label="聊天消息" enterkeyhint="send" autocomplete="off" required disabled>
+            <span id="length" hidden></span>
+            <button type="button" id="emoji" aria-label="表情" title="表情" aria-expanded="false" data-icon="emoji"></button>
+            <button id="send" type="submit" hidden>发送</button>
+          </form>
+          <div class="actions">
+            <button id="share" class="glass round" data-icon="share" aria-label="分享直播间" title="分享直播间"></button>
+            <button id="gifts" class="glass round" aria-label="互动表情" aria-expanded="false" title="互动表情">
+              <svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true">
+                <defs>
+                  <linearGradient id="box" x1=".2" y1="0" x2=".7" y2="1"><stop stop-color="#ff79a8"/><stop offset="1" stop-color="#ff285b"/></linearGradient>
+                  <linearGradient id="gold" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="#fff4a2"/><stop offset="1" stop-color="#ffae24"/></linearGradient>
+                </defs>
+                <g transform="rotate(8 18 18)">
+                  <path d="M18 13C-3 12 12-6 18 13c20 0 7-19 0 0" stroke="url(#gold)" stroke-width="3.8" fill="none"/>
+                  <rect x="5" y="15" width="26" height="18" rx="4" fill="url(#box)"/>
+                  <path d="M5 15h26v5H5z" fill="#e51d46"/>
+                  <rect x="3" y="11" width="30" height="7" rx="2.5" fill="#ff849d"/>
+                  <path d="M15 11h6v22h-6z" fill="url(#gold)"/>
+                </g>
+              </svg>
+            </button>
+            <button id="like" class="glass round" data-icon="heart" aria-label="点赞" title="点赞" disabled></button>
+          </div>
+          <div id="reactions" class="panel" hidden>
+            <h2>互动表情</h2>
+            <p>选择后发送到聊天区</p>
+            <div class="row"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <dialog id="profile">
+      <form id="nameForm">
+        <div class="row"><h2>修改昵称</h2><button type="button" data-close data-icon="x" aria-label="关闭"></button></div>
+        <input id="edit" aria-label="昵称" placeholder="输入昵称" maxlength="20" required autocomplete="off">
+        <p>昵称会显示在直播聊天中，保存在当前浏览器。</p>
+        <button type="submit" class="pill">保存</button>
+      </form>
+    </dialog>
+    <dialog id="shareBox">
+      <div class="row"><h2>分享直播间</h2><button data-close data-icon="x" aria-label="关闭"></button></div>
+      <input id="roomUrl" aria-label="观看地址" readonly>
+      <p>当前为本机直播，此地址仅能在这台电脑上打开。</p>
+      <button class="pill" id="copyUrl" data-icon="copy">复制观看地址</button>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </main>
+</body>
+</html>

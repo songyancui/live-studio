@@ -1,0 +1,25 @@
+{
+  "name": "live-studio",
+  "version": "0.1.0",
+  "description": "Local FFmpeg streaming studio with a portrait HLS room, live chat and an optional 3D showroom.",
+  "license": "MIT",
+  "repository": "github:songyancui/live-studio",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/start.mjs",
+    "studio": "node src/server.mjs",
+    "room": "node src/room.mjs",
+    "test": "node --test",
+    "smoke:rtmp": "node scripts/smoke-rtmp.mjs",
+    "smoke:inputs": "node scripts/smoke-inputs.mjs",
+    "smoke:room": "node scripts/smoke-room.mjs",
+    "demo:avatar": "node scripts/demo-avatar.mjs"
+  },
+  "dependencies": {
+    "hls.js": "1.7.4"
+  }
+}

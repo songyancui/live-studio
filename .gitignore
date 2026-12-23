@@ -1,0 +1,27 @@
+.local/
+.data/
+node_modules/
+.env
+.env.*
+.DS_Store
+*.log
+
+# Local credentials, recordings and stream output
+.npmrc
+*.pem
+*.key
+*.p12
+*.mp4
+*.mov
+*.m4v
+*.mkv
+*.flv
+*.webm
+*.m3u8
+segment-*.ts
+
+# The 3D demo is pinned under room/showroom/assets as a submodule.
+/room/showroom/model.glb.gz
+/room/showroom/studio.hdr.gz
+/room/showroom/poster.png
+/room/showroom/viewer.js

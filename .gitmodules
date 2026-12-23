@@ -1,0 +1,3 @@
+[submodule "room/showroom/assets"]
+	path = room/showroom/assets
+	url = https://github.com/songyancui/mega-home-3d.git

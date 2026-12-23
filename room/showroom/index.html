@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>理想 MEGA Home · 3D 看车</title>
+<meta name="description" content="旋转查看 2026 款理想 MEGA Home，切换五款车漆，独立开合前门、侧滑门与尾门，探索 2+2+3 七座空间。">
+<link rel="icon" href="data:,">
+<link rel="preload" href="./poster.png" as="image" fetchpriority="high">
+<style>
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;}
+body{--margin:clamp(22px,4vw,76px);font-family:"Helvetica Neue","PingFang SC","Microsoft Yahei",sans-serif;color:#20252b;background:radial-gradient(ellipse at 32% 47%,#ffffff6b,transparent 69%),linear-gradient(to bottom,#c3c7c9 0%,#c4c7c8 36%,#b8bbbc 51%,#c7c8c7 56%,#e8e6e1 74%,#d5d3d0 100%);-webkit-font-smoothing:antialiased;user-select:none}
+canvas{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+header,#info{position:absolute;display:flex;left:var(--margin);right:var(--margin);justify-content:space-between;align-items:center;pointer-events:none}
+header{top:calc(env(safe-area-inset-top) + 5.5%);align-items:flex-start}
+h1{display:flex;align-items:center;font-size:clamp(23px,2.2vw,38px);letter-spacing:-.033em;margin:0;font-weight:600;line-height:1.1}
+h1 svg{width:1.45em;margin-right:.47em;fill:currentColor}h1 span{margin-left:.23em;font-weight:400;letter-spacing:-.045em}
+#sub{font-size:12px;margin:13px 0 0;letter-spacing:.12em;color:#4b5357}
+button{appearance:none;border:0;margin:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;pointer-events:auto;font:inherit;background:transparent;color:inherit;-webkit-tap-highlight-color:transparent}button:focus-visible{outline:2px solid #63727d;outline-offset:4px}
+nav,.actions,#swatches{display:flex;align-items:center;gap:8px;pointer-events:auto}
+.actions{gap:10px}button.icon,nav{background:rgba(255,255,255,.66);border:1px solid #ffffffb0;box-shadow:0 1px 7px #19253308,0 4px 20px #13253606;border-radius:30px;backdrop-filter:blur(17px)}
+button.icon{width:44px;height:44px;transition:background .25s,color .25s}
+button.icon svg{height:21px;width:21px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.65}
+button.icon:hover,nav button:hover{background:white}
+button[aria-pressed=true]:not(.paint){background:#252b30;color:white}
+#info{bottom:calc(env(safe-area-inset-bottom) + 5.3%);align-items:flex-end}
+#tone{font-size:13px;margin-bottom:12px;font-weight:500;letter-spacing:.07em}
+#swatches{gap:9px;margin-left:-4px}
+button.paint{width:32px;height:32px;border-radius:50%;padding:3px;border:1px solid transparent;transition:border-color .2s,transform .2s}
+button.paint:hover{transform:scale(1.09)}.paint[aria-pressed=true]{border-color:#32373c}
+.paint i{width:100%;height:100%;border-radius:50%;box-shadow:inset 0 0 0 1px #0002,0 2px 2px #0001;background:linear-gradient(157deg,var(--light),var(--body) 49%,var(--shadow) 70%,var(--body))}
+
+nav,#doors{position:absolute;left:50%;transform:translateX(-50%);gap:2px;padding:5px;display:flex;align-items:center;pointer-events:auto;background:#fffdf8b8;color:#22292e;backdrop-filter:blur(20px) saturate(130%);-webkit-backdrop-filter:blur(20px) saturate(130%);border:1px solid #ffffffbc;border-radius:30px;box-shadow:0 2px 9px #19253305,0 5px 24px #13253608}
+nav{top:0}#doors{bottom:0}nav button,#doors button{height:36px;padding:0 clamp(10px,1.1vw,20px);border-radius:24px;white-space:nowrap;font-size:13px;font-weight:500;letter-spacing:.02em;transition:background .2s,color .2s}nav i,#doors i{width:1px;height:15px;background:#32394123;margin:0 4px}
+#doors [data-door]{gap:7px;padding:0 clamp(9px,1vw,18px)}
+#doors [data-door][aria-pressed]{color:#252b30;background:none}
+#doors [data-door]::before{content:"";border-radius:50%;width:6px;height:6px;border:1px solid #8d9195}
+#doors [data-door][aria-pressed=true]::before{background:#138175;border-color:#138175;box-shadow:0 0 0 3px #258a7e12}
+#doors [data-door]:hover{background:#101b240c}#doors #all{background:#252b30;color:white;padding:0 19px}#doors #all:hover{background:#455259}
+#hint{color:#4b5357;font-size:12px;letter-spacing:.06em;text-align:right;line-height:1.9}
+#loading{color:#4c545e;pointer-events:none;transition:opacity .35s}
+#loading.ready{opacity:0;visibility:hidden}
+.inside #color,.inside #rotate,.inside #light{display:none}
+.inside header:before,.inside #info:before{content:"";position:fixed;left:0;right:0;height:24vh;pointer-events:none;z-index:-1;background:linear-gradient(#17181466,transparent)}
+.inside header:before{top:0}.inside #info:before{bottom:0;transform:rotate(180deg)}
+.inside #hint,.inside h1,.inside #sub{color:white;text-shadow:0 1px 6px #18181188}
+.inside #hint{margin-left:auto}.inside nav,.inside #doors,.inside .icon{background:#fffcf3e6}
+.inside{background:linear-gradient(to bottom,#afb7bd 4%,#bfc5ca 39%,#abb1b5 51%,#c5c6c6 58%,#e0dfdb 100%)}
+@media(min-width:761px){.inside #hint{padding:5px 10px;background:#28251f69;border-radius:18px;backdrop-filter:blur(14px)}}
+#loading:before{content:"";border-radius:50%;width:31px;height:31px;border:2px solid #3843481f;border-top-color:#394444;animation:spin 1s linear infinite}
+#loading.ready:before{animation:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+#cover{position:absolute;inset:0;z-index:3;background:#c7c9ca;transition:opacity .32s;display:grid;place-items:center}
+#cover img{width:100%;height:100%;position:absolute;inset:0;object-fit:contain}
+#cover.done{opacity:0;pointer-events:none}
+#cover #loading{border-radius:5em;padding:12px 20px;font-size:13px;line-height:1.4;white-space:nowrap;display:flex;flex-direction:row;gap:10px;background:#fafaf9e6;box-shadow:0 2px 12px #2024280a}
+#cover #loading:before{width:16px;height:16px}
+@media(max-width:760px){#cover #loading{font-size:12px;white-space:normal;min-width:205px;text-align:center}}
+#cover.error #loading:before{display:none}
+.detail #color,.detail #hint,.detail h1,.detail #sub{color:white;text-shadow:0 1px 6px #0006}
+.detail .paint[aria-pressed=true]{border-color:white}
+.detail #color{background:#21262b80;padding:13px 18px;border-radius:18px;backdrop-filter:blur(15px)}
+.detail #hint{background:#21262ba1;border-radius:16px;padding:7px 11px;backdrop-filter:blur(14px)}
+@media(max-width:760px){.detail #hint{display:none}.detail #color{padding:10px 16px}}
+
+body:not(.interactive) header,body:not(.interactive) #info{visibility:hidden}
+#startup{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 6%);display:flex;align-items:center;justify-content:center;gap:10px}
+#cover #loading{min-height:44px;letter-spacing:.035em;font-variant-numeric:tabular-nums}
+/* 直播间负责全屏和返回。竖屏时右上角的空间留给悬浮窗。 */
+#full{display:none!important}
+header{top:24px;left:24px;right:24px}
+header>div:first-child{margin-left:122px}
+h1{font-size:clamp(21px,1.75vw,30px)}
+#sub{margin-top:8px;letter-spacing:.08em}
+#info{bottom:max(24px,env(safe-area-inset-bottom))}
+#retry{display:none;padding:11px 18px;border-radius:24px;color:#fff;background:#252b30;font-size:13px}
+#cover.error #retry{display:block}
+@media(max-width:1270px){
+  nav button{font-size:12px;padding:0 .8vw}
+  button.icon{height:38px;width:38px}.actions{gap:7px}
+}
+@media(max-width:1130px){
+  nav{top:66px}
+  #hint{display:none}
+}
+@media(max-width:1080px){
+  body{--margin:3.3vw}
+  button.paint{height:29px;width:29px}
+  #swatches{gap:3px}
+  #doors button,#doors [data-door]{padding:0 10px;font-size:12px}
+}
+@media(max-width:910px){
+  #color{position:fixed;left:var(--margin);bottom:calc(env(safe-area-inset-bottom) + 82px)}
+  #tone{font-size:11px;margin-bottom:4px}
+}
+@media(max-width:760px) and (orientation:portrait){
+#info{bottom:calc(env(safe-area-inset-bottom) + 4%);flex-direction:column;align-items:center;gap:18px}
+#color{position:static}#tone{text-align:center;margin-bottom:8px}
+#swatches{gap:13px;margin:0}button.paint{width:33px;height:33px}
+nav,#doors{gap:0;width:min(94vw,490px);padding:4px}nav button,#doors [data-door],#doors #all{padding:0 3px;flex:auto;font-size:clamp(11px,3.12vw,13px);height:35px}
+#doors{position:relative;left:auto;transform:none}#doors [data-door]{flex-direction:column-reverse;gap:5px;height:43px}
+#doors [data-door]::before{height:5px;width:5px}#doors #all{padding:0 7px}nav i,#doors i{margin:0 1px}
+.inside{background:#edeae5}.inside header:before,.inside #info:before{display:none}
+.inside #hint,.inside h1,.inside #sub{color:#20252b;text-shadow:none}
+.inside #sub,.inside #hint{color:#686b6a}
+  .inside canvas{top:calc(var(--nav-top) + 63px)!important;max-height:calc(100% - var(--nav-top) - 154px);object-fit:cover}
+  #gesture{position:absolute;width:100%;text-align:center;bottom:calc(100% + 32px);font-size:12px;letter-spacing:.05em;color:#51595d}
+}
+body:not(.inside) #gesture .cabin,.inside #gesture .outside,.detail #gesture{display:none}
+@media(min-width:761px),(orientation:landscape),(max-height:740px),(min-aspect-ratio:2/3){#gesture{display:none}}
+@media(max-width:760px) and (min-height:741px) and (max-aspect-ratio:2/3){
+  .inside canvas{max-height:calc(100% - var(--nav-top) - 215px)}
+}
+@media(max-width:420px){nav button{font-size:clamp(10px,3.04vw,12px);padding:0 2px}}
+@media(max-width:910px) and (orientation:portrait){
+  body{--margin:18px;--nav-top:calc(max(16px,env(safe-area-inset-top)) + clamp(145px,24vh,252px))}
+  header{top:0;left:var(--margin);right:var(--margin);flex-direction:column}
+  header>div:first-child{margin:calc(max(16px,env(safe-area-inset-top)) + clamp(48px,7.5vh,78px)) 0 0}
+  h1{font-size:clamp(20px,5.6vw,28px)}
+  #sub{font-size:11px;margin-top:6px}
+  .actions{margin-top:clamp(10px,2.25vh,22px);gap:9px}
+  button.icon{width:36px;height:36px}
+  button.icon svg{width:18px;height:18px}
+  nav{top:var(--nav-top)}
+  #info{bottom:max(18px,env(safe-area-inset-bottom))}
+  .inside #info{bottom:max(24px,env(safe-area-inset-bottom))}
+  #doors [data-door]{min-width:0}
+}
+@media(max-width:910px) and (orientation:portrait) and (max-height:700px){
+  header>div:first-child{margin-top:calc(max(16px,env(safe-area-inset-top)) + 47px)}
+  #sub{display:none}
+  .actions{margin-top:11px}
+  button.icon{width:32px;height:32px}
+  body{--nav-top:calc(max(16px,env(safe-area-inset-top)) + clamp(144px,24vh,165px))}
+  #info{gap:9px;bottom:max(12px,env(safe-area-inset-bottom))}
+}
+@media(max-width:910px) and (orientation:portrait) and (max-height:596px){
+  .actions{position:absolute;top:max(16px,env(safe-area-inset-top));left:100px;gap:4px;margin-top:2px}
+  button.icon{width:29px;height:29px}
+  #tone{margin-bottom:3px}
+  #doors [data-door]{height:36px}
+}
+@media(max-height:540px) and (orientation:landscape){
+  #color,#hint,#sub{display:none}
+  button.icon svg{width:16px}
+  nav button,#doors button,#doors [data-door],#doors #all{height:27px;font-size:11px;padding:0 7px}
+  nav,#doors{padding:3px}
+  nav i,#doors i{margin:0 2px}
+  header{left:10px;right:10px;top:10px}
+  header>div:first-child{display:none}
+  nav{top:0;left:50%;transform:translateX(-50%);max-width:calc(100vw - 235px)}
+  nav button{padding:0 5px;flex:auto;font-size:11px}
+  .actions{margin-left:auto;gap:4px}
+  button.icon{width:31px;height:31px}
+  #info{bottom:12px}
+}
+@media(max-height:540px) and (orientation:landscape) and (max-width:670px){
+  nav{left:95px;transform:none;max-width:calc(100vw - 196px);overflow:auto;scrollbar-width:none}
+  #doors{max-width:96vw;overflow:auto;scrollbar-width:none}
+}
+</style>
+<noscript><style>#cover #loading{display:none}</style></noscript>
+</head>
+<body>
+<canvas aria-label="可旋转的理想 MEGA Home 七座模型，可点击车门开合"></canvas>
+<header>
+ <div>
+  <h1><svg viewBox="0 0 48 19" aria-hidden="true"><path d="M0 0h13.7l3.4 6.3C19 9.9 19.8 10.2 23.7 10.2h2.9L31.4 19H20C11.4 19 8.5 15.6 6.3 11.6ZM23 0h14.7l4.8 8.75H27.8ZM28.5 10.25h14.7L48 19H33.3Z"/></svg>MEGA<span>Home</span></h1>
+  <p id="sub">2026 款　 /　 2 + 2 + 3 七座</p>
+ </div>
+ <nav aria-label="视角">
+  <button data-view="0">前侧</button>
+  <button data-view="1">正侧</button>
+  <button data-view="2">后侧</button>
+  <button data-view="7">细节</button><i></i>
+  <button data-view="3">驾驶舱</button>
+  <button data-view="4">二排</button>
+  <button data-view="5">影音</button>
+  <button data-view="6">俯视</button>
+ </nav>
+ <div class="actions">
+  <button class="icon" id="reset" aria-label="重置当前视角" title="重置当前视角"><svg viewBox="0 0 24 24"><path d="M9 4H5v4m10-4h4v4M9 20H5v-4m10 4h4v-4"/><circle cx="12" cy="12" r="3.5"/></svg></button>
+  <button class="icon" id="light" aria-label="切换灯带" title="切换灯带" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M13 5q-4 7 0 14c10-1 10-13 0-14Z M3 7h5M2 12h5M3 17h5"/></svg></button>
+  <button class="icon" id="rotate" aria-label="自动旋转" title="自动旋转" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M13 6a9.5 5.8 0 1 0 5 1.3M10 3l3.4 3-3.4 3.1"/></svg></button>
+  <button class="icon" id="full" aria-label="全屏" title="全屏"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+ </div>
+</header>
+<div id="info">
+ <div id="gesture"><span class="outside">拖动旋转 · 双指缩放 · 轻触开门</span><span class="cabin">拖动画面环视车内</span></div>
+ <div id="color"><div id="tone" aria-live="polite">银色金属漆</div><div id="swatches" role="group" aria-label="切换车漆"></div></div>
+ <div id="doors" role="group" aria-label="车门控制">
+  <button data-door="DoorFL">主驾</button>
+  <button data-door="DoorFR">副驾</button>
+  <button data-door="SlideL">左滑门</button>
+  <button data-door="SlideR">右滑门</button>
+  <button data-door="Liftgate">尾门</button>
+  <i></i><button id="all">全部关闭</button>
+ </div>
+ <div id="hint">拖动旋转 · 滚轮缩放<br><span>点击车门开合</span></div>
+</div>
+<div id="cover">
+ <img alt="理想 MEGA Home 车身预览" src="./poster.png" fetchpriority="high">
+ <div id="startup">
+  <div role="status" id="loading">正在准备 3D 模型…</div>
+  <button id="retry">重试</button>
+ </div>
+</div>
+<script defer src="./viewer.js"></script>
+</body>
+</html>
