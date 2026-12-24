@@ -42,6 +42,7 @@ function setupConsultation() {
   trigger.onclick = () => {
     reset();
     dialog.showModal();
+    trigger.dataset.opened = '';
     window.frameElement?.classList.add('consulting');
     dialog.scrollTop = 0;
   };

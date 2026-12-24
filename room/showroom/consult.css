@@ -5,8 +5,16 @@
   color:white; font-weight:600; background:var(--green); height:44px; border-radius:28px; gap:7px;
   box-shadow:0 4px 14px #024d4324, inset 0 1px 0 #ffffff26; transition:background .18s,transform .18s
 }
-#consultOpen { position:absolute; top:max(88px,calc(env(safe-area-inset-top) + 68px)); right:var(--edge); z-index:4; padding:0 19px }
-#consultOpen:hover, #consult .consultPrimary:hover { background:#005a51 }
+#consultOpen {
+  position:absolute; top:max(88px,calc(env(safe-area-inset-top) + 68px)); right:var(--edge); z-index:4; padding:0 19px;
+  background:linear-gradient(115deg,#008475,#00675f 78%);
+  box-shadow:inset 0 0 0 1px #cdfff375,0 2px 4px #003c3526,0 6px 16px #0062583d;
+  transition:box-shadow .18s,transform .18s;
+}
+@media (hover:hover) {
+  #consultOpen:hover { box-shadow:inset 0 0 0 1px #cdfff3b0,0 3px 8px #003c3538,0 7px 20px #00625859 }
+  #consult .consultPrimary:hover { background:#005a51 }
+}
 #consultOpen:active, #consult .consultPrimary:active { transform:scale(.97) }
 #consult {
   color-scheme:light; position:fixed; inset:0; margin:auto var(--edge) auto auto; padding:0; border:0;
@@ -75,6 +83,34 @@
   #consult legend { margin-bottom:4px }
 }
 @media (prefers-reduced-motion:no-preference) {
+  #consultOpen:not([data-opened]) { animation:consult-arrive .5s ease-out }
+  /* 模型就绪后再提醒三次。只动装饰层，按钮位置和点击范围保持不变。 */
+  .interactive #consultOpen:not([data-opened])::before,
+  .interactive #consultOpen:not([data-opened])::after {
+    content:""; position:absolute; inset:0; border-radius:inherit; z-index:-1; pointer-events:none;
+    animation:consult-halo 6s ease-out .4s 3;
+  }
+  .interactive #consultOpen:not([data-opened])::before {
+    box-shadow:0 0 0 2px #a1ffed,0 0 10px #42d7ba80; opacity:0;
+  }
+  .interactive #consultOpen:not([data-opened])::after {
+    background:linear-gradient(112deg,transparent 42%,#d4fff924 48%,#eefffc47 50%,transparent 58%) 100% 50% / 300% 100% no-repeat;
+    animation-name:consult-sheen;
+  }
+  @keyframes consult-arrive {
+    from { opacity:0; scale:.9 }
+    65% { opacity:1; scale:1.035 }
+    to { scale:1 }
+  }
+  @keyframes consult-halo {
+    0% { opacity:0; transform:scale(1) }
+    4% { opacity:.85 }
+    21%,100% { opacity:0; transform:scale(1.12,1.32) }
+  }
+  @keyframes consult-sheen {
+    0%,3% { background-position:100% 50% }
+    20%,100% { background-position:0% 50% }
+  }
   #consult[open] { animation:consult-in .22s ease-out }
   @keyframes consult-in { from { opacity:0; transform:translateY(14px) } }
 }
