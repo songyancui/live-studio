@@ -8,6 +8,7 @@ const viaGateway = studioBase.pathname === '/admin/';
 const hlsAction = viaGateway ? '直播' : '预览';
 if (viaGateway) {
   $('logout').hidden = false;
+  $('inquiries').hidden = false;
   $('hlsTarget').textContent = '直播间 HLS';
   $('start').lastElementChild.textContent = '开始直播';
 } else {
@@ -15,6 +16,7 @@ if (viaGateway) {
 }
 
 const paths = {
+  chat:'M7 18l-4 3V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3zM8 9h8m-8 4h5',
   layers:'M12 3 2 8l10 5 10-5zM2 12l10 5 10-5M2 16l10 5 10-5',
   book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
   plus:'M5 12h14M12 5v14', x:'M6 6l12 12M6 18 18 6',
@@ -256,6 +258,139 @@ function renderTasks() {
     }
     list.append(row);
   }
+}
+
+if (viaGateway) {
+  const dialog = $('inquiryDialog');
+  const list = $('inquiryList');
+  const dates = new Intl.DateTimeFormat('zh-CN', {
+    month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23',
+  });
+  let page = 1, revision = 0, conceal;
+
+  function clearInquiries() {
+    ++revision;
+    conceal?.();
+    list.replaceChildren();
+    $('inquiryBody').scrollTop = 0;
+    $('inquiryPager').hidden = true;
+    $('inquiryTotal').textContent = '';
+    showText('inquiryState', '');
+    showText('inquiryError', '');
+  }
+
+  function inquiryRow(item) {
+    const row = el('li', '', 'inquiry');
+    const path = 'inquiries/' + encodeURIComponent(item.id);
+    const info = el('div', '', 'inquiryInfo');
+    const state = el('span', '', 'inquiryStatus');
+    info.append(el('b', item.intent), state, el('time', dates.format(item.createdAt)));
+    const contact = el('div', '', 'inquiryContact');
+    const value = el('bdi', item.masked);
+    const view = el('button', '查看', 'link');
+    contact.append(el('small', item.method === 'phone' ? '手机号' : '微信号'), value, view);
+    const actions = el('div', '', 'inquiryActions');
+    const mark = el('button', '', 'outline');
+    const remove = el('button', '', 'link secondary');
+    remove.append(icon('trash'));
+    remove.title = '删除咨询';
+    remove.setAttribute('aria-label', '删除咨询');
+    actions.append(mark, remove);
+    row.append(info, contact, actions);
+
+    function updateStatus() {
+      state.textContent = item.contacted ? '已联系' : '待联系';
+      state.className = 'inquiryStatus ' + (item.contacted ? 'success' : 'warning');
+      mark.textContent = item.contacted ? '改为待联系' : '标记已联系';
+    }
+    updateStatus();
+
+    // 每次查看只保留一个明文值。收起时使未完成的请求失效，防止迟到的响应重新显示。
+    function mask() {
+      value.textContent = item.masked;
+      view.textContent = '查看';
+      view.setAttribute('aria-expanded', 'false');
+      conceal = null;
+    }
+    view.setAttribute('aria-expanded', 'false');
+    view.onclick = async () => {
+      const open = view.getAttribute('aria-expanded') === 'true';
+      conceal?.();
+      if (open) return;
+      showText('inquiryError', '');
+      const hide = () => mask();
+      conceal = hide;
+      view.textContent = '收起';
+      view.setAttribute('aria-expanded', 'true');
+      value.textContent = '读取中…';
+      try {
+        const { contact } = await api(path);
+        if (conceal === hide && dialog.open && !document.hidden) value.textContent = contact;
+      } catch {
+        if (conceal !== hide) return;
+        mask();
+        showText('inquiryError', '无法查看联系方式，请刷新后重试。');
+      }
+    };
+
+    async function change(deleting) {
+      conceal?.();
+      if (deleting && !confirm('删除这条看车咨询和联系方式？删除后无法恢复。')) return;
+      mark.disabled = remove.disabled = view.disabled = true;
+      showText('inquiryError', '');
+      try {
+        if (deleting) {
+          await api(path, 'DELETE');
+          if (dialog.open && row.isConnected) await loadInquiries(page);
+        } else {
+          await api(path, 'PATCH', { contacted: !item.contacted });
+          item.contacted = !item.contacted;
+          updateStatus();
+        }
+      } catch {
+        if (dialog.open && row.isConnected) showText('inquiryError', '操作未完成，请刷新后重试。');
+      } finally {
+        mark.disabled = remove.disabled = view.disabled = false;
+      }
+    }
+    mark.onclick = () => change(false);
+    remove.onclick = () => change(true);
+    return row;
+  }
+
+  async function loadInquiries(target) {
+    clearInquiries();
+    const request = revision;
+    $('refreshInquiries').disabled = true;
+    showText('inquiryState', '正在加载咨询…');
+    try {
+      const result = await api('inquiries?page=' + target);
+      if (request !== revision || !dialog.open) return;
+      const { items, total, pageSize } = result;
+      const pages = Math.max(1, Math.ceil(total / pageSize));
+      if (target > pages) return loadInquiries(pages);
+      page = result.page;
+      list.replaceChildren(...items.map(inquiryRow));
+      showText('inquiryState', total ? '' : '暂无看车咨询');
+      $('inquiryTotal').textContent = '共 ' + total + ' 条';
+      $('inquiryPager').hidden = pages <= 1;
+      $('inquiryPage').textContent = page + ' / ' + pages;
+      $('prevInquiries').disabled = page <= 1;
+      $('nextInquiries').disabled = page >= pages;
+    } catch {
+      if (request === revision) showText('inquiryState', '咨询加载失败，请点击刷新重试。');
+    } finally {
+      if (request === revision) $('refreshInquiries').disabled = false;
+    }
+  }
+
+  $('inquiries').onclick = () => { dialog.showModal(); loadInquiries(1); };
+  $('refreshInquiries').onclick = () => loadInquiries(page);
+  $('prevInquiries').onclick = () => loadInquiries(page - 1);
+  $('nextInquiries').onclick = () => loadInquiries(page + 1);
+  dialog.onclose = clearInquiries;
+  document.addEventListener('visibilitychange', () => { if (document.hidden) conceal?.(); });
+  window.addEventListener('pagehide', () => { if (dialog.open) dialog.close(); clearInquiries(); });
 }
 
 async function loadMedia(chosen) {

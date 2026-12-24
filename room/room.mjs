@@ -242,7 +242,7 @@ function renderShowroom(open) {
     }
     doc.getElementById('retry').onclick = () => frame.contentWindow.location.reload();
     doc.addEventListener('keydown', e => {
-      if (e.key === 'Escape') returnToLive();
+      if (e.key === 'Escape' && !doc.querySelector('dialog[open]')) returnToLive();
     });
   };
   showroom.append(frame);

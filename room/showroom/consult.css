@@ -1,0 +1,80 @@
+#consultOpen[hidden], #consult [hidden] { display:none!important }
+#consultOpen, #consult { --green:#056a60; --edge:max(24px,env(safe-area-inset-right)); font-size:14px }
+#consultOpen svg, #consult svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.8 }
+#consultOpen, #consult .consultPrimary {
+  color:white; font-weight:600; background:var(--green); height:44px; border-radius:28px; gap:7px;
+  box-shadow:0 4px 14px #024d4324, inset 0 1px 0 #ffffff26; transition:background .18s,transform .18s
+}
+#consultOpen { position:absolute; top:max(88px,calc(env(safe-area-inset-top) + 68px)); right:var(--edge); z-index:4; padding:0 19px }
+#consultOpen:hover, #consult .consultPrimary:hover { background:#005a51 }
+#consultOpen:active, #consult .consultPrimary:active { transform:scale(.97) }
+#consult {
+  color-scheme:light; position:fixed; inset:0; margin:auto var(--edge) auto auto; padding:0; border:0;
+  color:#202826; width:min(380px,calc(100% - 36px)); max-height:calc(100dvh - 32px);
+  overflow:auto; overscroll-behavior:contain; border-radius:24px;
+  background:#fff; box-shadow:0 24px 70px #071d263d; user-select:text; -webkit-user-select:text
+}
+#consult::backdrop { background:rgba(13,23,25,.29) }
+.consultCard { padding:26px 24px 24px; background:linear-gradient(152deg,#ecf7f3,transparent 32%) }
+#consultClose { position:absolute; top:18px; right:18px; border-radius:50%; width:32px; height:32px; background:#eff2f1; color:#424d4d }
+#consultClose:hover { background:#dce6e3 }
+.consultCar { font-size:13px; font-weight:600; letter-spacing:.025em; color:var(--green) }
+#consultTitle { font-size:24px; letter-spacing:-.025em; font-weight:650; line-height:1.3; margin:6px 0 0 }
+#consult fieldset { border:none; min-width:0; padding:0; margin:22px 0 0 }
+#consult legend { padding:0; margin:0 0 10px; font-weight:600; font-size:14px }
+.consultChoices { display:flex; gap:8px }
+.consultChoices label { flex:1; position:relative; cursor:pointer }
+.consultChoices input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; margin:0 }
+.consultChoices span {
+  display:grid; place-items:center; height:40px; font-size:13px; background:#f4f6f6;
+  color:#495755; border:1px solid transparent; border-radius:11px; pointer-events:none
+}
+.consultChoices input:checked + span { background:#e6f5f0; border-color:#24867b; color:#025c52; font-weight:600 }
+.consultChoices input:focus-visible + span { outline:2px solid #39998c; outline-offset:2px }
+.consultField { display:flex; align-items:center; gap:12px; padding:0 14px; border-radius:12px; border:1px solid #cdd6d5; height:48px }
+.consultField:focus-within { border-color:var(--green); box-shadow:0 0 0 3px #056a6012 }
+.consultField:has([aria-invalid]) { border-color:#c54c3c }
+.consultField select, .consultField input { margin:0; padding:0; min-width:0; font:inherit; color:inherit; border:0; background:none }
+.consultField select { font-size:14px; cursor:pointer; padding-right:4px; flex:none }
+.consultField input { flex:1; width:0; font-size:16px; line-height:22px; padding-left:12px; border-left:1px solid #d4dddb; border-radius:0; outline:none }
+.consultField input::placeholder { color:#818b8c; font-size:14px }
+.consultConsent { display:flex; align-items:flex-start; cursor:pointer; gap:8px; line-height:1.65; font-size:12px; color:#5a6766; margin-top:18px }
+.consultConsent input { accent-color:var(--green); width:16px; height:16px; flex:none; margin:2px 0 0 }
+#consultError { color:#ae3228; font-size:13px; margin:10px 0 0 }
+#consult .consultPrimary { height:46px; width:100%; margin-top:20px; font-size:15px }
+#consult button:disabled { opacity:.68; cursor:progress }
+#consultDone { text-align:center; line-height:1.65; color:#51615f }
+.consultCheck { background:#e6f5f0; color:var(--green); display:grid; place-items:center; width:52px; height:52px; border-radius:50%; margin:16px auto 12px }
+#consult .consultCheck svg { width:30px; height:30px }
+@media (max-width:1130px) and (orientation:landscape) and (min-height:541px) {
+  #consultOpen { top:150px; height:38px; padding:0 14px; font-size:13px }
+}
+@media (max-width:910px) and (orientation:portrait) {
+  #consultOpen { top:max(16px,env(safe-area-inset-top)); left:122px; right:auto; height:36px; padding:0 13px; font-size:13px; gap:5px }
+  #consultOpen svg { width:17px; height:17px }
+  #consult { width:min(100%,460px); max-width:none; margin:auto auto 0; border-radius:24px 24px 0 0; max-height:calc(100dvh - 56px) }
+  .consultCard { padding:24px 20px max(20px,calc(env(safe-area-inset-bottom) + 10px)) }
+}
+@media (max-width:359px) and (orientation:portrait) {
+  #consultOpen { left:118px; padding:0 10px; gap:3px }
+  #consultOpen svg { display:none }
+  .consultCard { padding-left:15px; padding-right:15px }
+}
+@media (max-width:910px) and (orientation:portrait) and (max-height:596px) {
+  body[data-inquiries] .actions { position:static; margin-top:10px }
+  .consultCard { padding:16px 16px max(14px,env(safe-area-inset-bottom)) }
+  #consult fieldset, .consultConsent, #consult .consultPrimary { margin-top:13px }
+  #consult legend { margin-bottom:6px }
+  #consultTitle { font-size:21px }
+}
+@media (max-height:540px) and (orientation:landscape) {
+  #consultOpen { top:56px; height:34px; padding:0 12px; font-size:12px; right:max(12px,env(safe-area-inset-right)) }
+  #consultOpen svg { width:16px; height:16px }
+  .consultCard { padding:16px 20px }
+  #consult fieldset, .consultConsent, #consult .consultPrimary { margin-top:12px }
+  #consult legend { margin-bottom:4px }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #consult[open] { animation:consult-in .22s ease-out }
+  @keyframes consult-in { from { opacity:0; transform:translateY(14px) } }
+}

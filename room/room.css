@@ -198,11 +198,19 @@ h2{font-size:17px;font-weight:600}
 #miniSound .icon{width:17px;height:17px;filter:drop-shadow(0 1px 2px #0005)}
 .dragging #miniReturn{cursor:grabbing}
 .dragging #showroom iframe{pointer-events:none}
+/* 填写联系方式时暂时把可拖动的小窗归位，防止它遮住表单。 */
+.showing-car:has(iframe.consulting) #player{left:max(24px,env(safe-area-inset-left))!important;top:max(96px,calc(env(safe-area-inset-top) + 64px))!important}
 @media(max-width:910px) and (orientation:portrait){
+  .showing-car:has(iframe.consulting) #player{left:auto!important;top:max(16px,env(safe-area-inset-top))!important}
   #backToLive{top:max(16px,env(safe-area-inset-top));left:18px;height:36px;font-size:13px;padding:0 13px 0 8px}
   .showing-car #player{top:max(16px,env(safe-area-inset-top));left:auto;right:16px;width:clamp(74px,min(27vw,12.5dvh),136px);border-radius:13px}
 }
 @media(max-height:540px) and (orientation:landscape){
+  .showing-car:has(iframe.consulting) #player{left:max(10px,env(safe-area-inset-left))!important;top:56px!important}
   #backToLive{top:10px;left:max(10px,env(safe-area-inset-left));height:33px;font-size:12px;padding:0 11px 0 6px}
   .showing-car #player{top:56px;left:max(10px,env(safe-area-inset-left));width:clamp(66px,17dvh,92px);border-radius:11px}
+}
+@media(max-height:540px) and (max-width:550px) {
+  .showing-car:has(iframe.consulting) #player{left:auto!important;top:8px!important;right:15px;width:68px;height:40px}
+  .showing-car:has(iframe.consulting) :is(#miniSound,#miniLive,#miniReturn .icon){display:none}
 }

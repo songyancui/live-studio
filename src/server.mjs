@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { ApiError, root, profiles } from './config.mjs';
 import { listMedia, upload, version } from './media.mjs';
 import { Streams } from './streams.mjs';
+import { createInquiries } from './inquiries.mjs';
 
 const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
@@ -55,6 +56,7 @@ export async function createApp({
   const runDir = await mkdtemp(join(dataDir, 'session-'));
   const streams = new Streams(mediaDir, runDir, limit);
   const ffmpeg = await version();
+  const inquiries = internalToken ? createInquiries(dataDir) : null;
   const bootedAt = Date.now();
   let uploading = false;
 
@@ -67,6 +69,13 @@ export async function createApp({
     }
     if (path === '/api/health' && method === 'GET')
       return send(res, 200, { ffmpeg, profiles, limit, bootedAt, roomPort: Number(process.env.ROOM_PORT || 8788) });
+    if (inquiries && path === '/api/inquiries' && method === 'GET') {
+      const page = new URL(req.url, 'http://localhost').searchParams.get('page') ?? '1';
+      return send(res, 200, await inquiries.list(Number(page)));
+    }
+    const inquiry = inquiries && path.match(/^\/api\/inquiries\/([a-f0-9-]{36})$/);
+    if (inquiry && ['GET', 'PATCH', 'DELETE'].includes(method))
+      return send(res, 200, await inquiries.item(inquiry[1], method, method === 'PATCH' ? await json(req) : null));
     if (path === '/api/media' && method === 'GET')
       return send(res, 200, { files: await listMedia(mediaDir) });
     if (path.startsWith('/api/media/') && method === 'PUT') {
@@ -139,6 +148,7 @@ export async function createApp({
 
   return {
     server,
+    inquiries,
     handle,
     listen(port) {
       return new Promise((resolve, reject) => {
@@ -151,7 +161,7 @@ export async function createApp({
     async close() {
       const closing = new Promise(resolve => server.close(resolve));
       server.closeAllConnections();
-      await Promise.all([streams.close(), closing]);
+      await Promise.all([streams.close(), closing, inquiries?.close()]);
       await rm(runDir, { recursive: true, force: true });
     },
   };

@@ -14,6 +14,8 @@ const assets = new Map([
   ['/hls.min.js', ['node_modules/hls.js/dist/hls.light.min.js', 'text/javascript; charset=utf-8']],
   ['/logo.svg', ['public/logo.svg', 'image/svg+xml']],
   ['/showroom/', ['room/showroom/index.html', 'text/html; charset=utf-8']],
+  ['/showroom/consult.mjs', ['room/showroom/consult.mjs', 'text/javascript; charset=utf-8']],
+  ['/showroom/consult.css', ['room/showroom/consult.css', 'text/css; charset=utf-8']],
   ['/showroom/viewer.js', ['room/showroom/assets/viewer.js', 'text/javascript; charset=utf-8']],
   ['/showroom/model.glb.gz', ['room/showroom/assets/model.glb.gz', 'application/gzip']],
   ['/showroom/studio.hdr.gz', ['room/showroom/assets/studio.hdr.gz', 'application/gzip']],
@@ -194,8 +196,15 @@ export function createRoom({ upstreamPort = Number(process.env.PORT || 8787), po
       if (!showroom && path.startsWith('/showroom/')) throw new ApiError(404, '未安装 3D 展厅资源');
       const [file, type] = assets.get(path);
       if (path === '/showroom/') res.setHeader('Content-Security-Policy', showroomCsp);
-      else if (path.startsWith('/showroom/')) return showroomAsset(req, res, file, type);
-      return send(res, 200, await readFile(join(root, file)), type);
+      else if (file.startsWith('room/showroom/assets/')) return showroomAsset(req, res, file, type);
+      let content = await readFile(join(root, file));
+      if (path === '/showroom/' && site?.inquiries)
+        content = Buffer.from(content.toString().replace('<body>', '<body data-inquiries>'));
+      return send(res, 200, content, type);
+    }
+    if (site?.inquiries && showroom && path === '/api/inquiries' && req.method === 'POST') {
+      if (req.url !== path) throw new ApiError(400, '咨询接口不接受网址参数');
+      return send(res, 200, await site.inquiries.submit(await json(req), req.headers['x-real-ip']));
     }
     if (req.method === 'POST' && (path === '/api/chat' || path === '/api/like')) {
       const body = await json(req);

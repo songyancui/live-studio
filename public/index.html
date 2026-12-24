@@ -23,6 +23,7 @@
     <div class="line heading">
       <h1>推流工作台</h1>
       <div class="line actions">
+        <button class="outline" id="inquiries" data-icon="chat" aria-haspopup="dialog" aria-controls="inquiryDialog" hidden>看车咨询</button>
         <button class="outline" id="tasks" data-icon="layers">任务列表 <span id="count">0</span></button>
         <button class="outline" id="new" data-icon="plus" hidden>新建任务</button>
       </div>
@@ -124,6 +125,29 @@
     <div class="line sectionTitle"><h2 data-icon="layers">任务列表</h2><button class="link" aria-label="关闭" data-icon="x" data-close></button></div>
     <div id="taskList"></div>
     <div class="dialogFoot line"><span id="limits"></span><button id="create" class="outline" data-icon="plus">新建任务</button></div>
+  </dialog>
+  <dialog id="inquiryDialog" aria-labelledby="inquiryTitle" aria-describedby="inquiryPrivacy">
+    <div class="line sectionTitle">
+      <h2 id="inquiryTitle" data-icon="chat">看车咨询</h2>
+      <div class="line">
+        <button class="link secondary" id="refreshInquiries" data-icon="reset">刷新</button>
+        <button class="link" aria-label="关闭看车咨询" data-icon="x" data-close></button>
+      </div>
+    </div>
+    <p id="inquiryPrivacy">咨询记录仅保存 30 天。请仅用于回复本次咨询。</p>
+    <p id="inquiryError" role="alert" hidden></p>
+    <div id="inquiryBody">
+      <p id="inquiryState" class="empty" role="status" hidden></p>
+      <ul id="inquiryList" aria-label="咨询记录"></ul>
+    </div>
+    <div class="dialogFoot line">
+      <span id="inquiryTotal" role="status"></span>
+      <div class="line" id="inquiryPager" hidden>
+        <button class="outline" id="prevInquiries">上一页</button>
+        <span id="inquiryPage"></span>
+        <button class="outline" id="nextInquiries">下一页</button>
+      </div>
+    </div>
   </dialog>
   <dialog id="guide">
     <div class="line sectionTitle"><h2 data-icon="book">接入指南</h2><button class="link" aria-label="关闭" data-icon="x" data-close></button></div>

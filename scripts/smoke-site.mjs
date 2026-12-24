@@ -1,7 +1,9 @@
 // 用回环地址模拟 HTTPS 网关，不读取现有账号、素材和推流任务。
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
+import { existsSync } from 'node:fs';
 import { chmod, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { request } from 'node:http';
 import { createServer } from 'node:net';
@@ -27,7 +29,7 @@ async function freePort() {
 
 // 不跟随跳转，不自动携带 Cookie。断言和错误消息只使用路由和状态码。
 async function check(path, status, {
-  method = 'GET', cookie, origin = site.origin, form, port = roomPort,
+  method = 'GET', cookie, origin = site.origin, form, json = {}, port = roomPort,
 } = {}) {
   const headers = port === roomPort
     ? { Host: site.host, 'X-Real-IP': host, 'X-Forwarded-Proto': 'https' }
@@ -38,7 +40,7 @@ async function check(path, status, {
     headers.Origin = origin;
     headers['Content-Type'] = form ? 'application/x-www-form-urlencoded'
       : method === 'PUT' ? 'application/octet-stream' : 'application/json';
-    body = form ? new URLSearchParams(form).toString() : '{}';
+    body = form ? new URLSearchParams(form).toString() : JSON.stringify(json);
     headers['Content-Length'] = Buffer.byteLength(body);
   }
   const req = request({ host, port, path, method, headers, agent: false, signal: AbortSignal.timeout(5000) });
@@ -50,6 +52,67 @@ async function check(path, status, {
   for await (const chunk of res) text += chunk;
   assert.ok([status].flat().includes(res.statusCode), `${method} ${path} 返回 HTTP ${res.statusCode}，预期 ${status}`);
   return { headers: res.headers, text };
+}
+
+// 即使接口异常，也不将包含联系方式的原始响应写入测试日志。
+function parseResponse({ text }) {
+  try { return JSON.parse(text); }
+  catch { assert.fail('咨询接口未返回有效 JSON'); }
+}
+
+async function checkInquiries(cookie, showroom) {
+  const entry = '/api/inquiries';
+  const inbox = '/admin' + entry;
+  const foreign = 'https://other.example.test';
+  const contact = 'Test_' + randomUUID().slice(0, 8);
+  const inquiry = { method: 'wechat', contact, intent: '预约试驾', consent: true };
+  const post = { method: 'POST', json: inquiry };
+  await check(entry, 404);
+  await check(inbox, 401);
+  if (!showroom) {
+    await check(entry, 404, post);
+    return;
+  }
+  assert.ok((await check('/showroom/', 200)).text.includes('data-inquiries'), '展厅未启用咨询');
+  await check('/showroom/consult.mjs', 200);
+  await check('/showroom/consult.css', 200);
+  await check(entry + '?debug=1', 400, post);
+  await check(entry, 403, { ...post, origin: foreign });
+  await check(entry, 400, { ...post, json: { ...inquiry, consent: false } });
+  await check(entry, 400, { ...post, json: { ...inquiry, method: 'phone' } });
+
+  const list = async () => {
+    const response = await check(inbox + '?page=1', 200, { cookie });
+    assert.ok(!response.text.includes(contact), '咨询列表暴露了完整联系方式');
+    const data = parseResponse(response);
+    assert.ok(data.page === 1 && data.pageSize === 20 && Array.isArray(data.items), '咨询分页格式不符');
+    return data;
+  };
+  assert.ok((await list()).total === 0, '被拒绝的咨询不应入库');
+  for (let n = 0; n < 2; n++) {
+    const reply = parseResponse(await check(entry, 200, post));
+    assert.ok(reply.ok === true && Object.keys(reply).length === 1, '公开提交应只返回成功标记');
+  }
+  const { total, items } = await list();
+  assert.ok(total === 1 && items.length === 1, '相同联系方式与意向应去重');
+  const item = items[0];
+  assert.ok(item.method === inquiry.method && item.intent === inquiry.intent && item.contacted === false);
+  assert.ok(typeof item.masked === 'string' && item.masked.length > 0 && Number.isSafeInteger(item.createdAt));
+  assert.ok(typeof item.id === 'string' && item.id.length > 0);
+  const detail = inbox + '/' + encodeURIComponent(item.id);
+  const contacted = { method: 'PATCH', json: { contacted: true } };
+  await check(detail, 401);
+  await check(detail, 401, contacted);
+  await check(detail, 401, { method: 'DELETE' });
+  await check(detail, 403, { ...contacted, cookie, origin: foreign });
+  assert.ok((await list()).items[0]?.contacted === false);
+  const revealed = parseResponse(await check(detail, 200, { cookie }));
+  assert.ok(revealed.contact === contact, '管理员未读到正确的联系方式');
+  assert.ok(parseResponse(await check(detail, 200, { ...contacted, cookie })).ok === true);
+  assert.ok((await list()).items[0]?.contacted === true);
+  assert.ok(parseResponse(await check(detail, 200, { method: 'DELETE', cookie })).ok === true);
+  await check(detail, 404, { cookie });
+  assert.ok((await list()).total === 0, '已删除的咨询仍在列表中');
 }
 
 async function waitForSite() {
@@ -78,7 +141,10 @@ try {
   closed = new Promise(resolve => child.once('close', resolve));
   await once(child, 'spawn');
   assert.ok((await waitForSite()).text.includes('<video'), '首页应为观众直播间');
-  assert.ok(/"live"\s*:\s*false/.test((await check('/api/room', 200)).text), '观众端应处于未开播状态');
+  const room = JSON.parse((await check('/api/room', 200)).text);
+  assert.equal(room.live, false, '观众端应处于未开播状态');
+  assert.equal(room.showroom, existsSync(new URL('../room/showroom/assets/model.glb.gz', import.meta.url)),
+    '展厅开关与子模块安装状态不符');
   assert.ok((await check('/admin', 308)).headers.location === '/admin/', '管理入口跳转错误');
   const login = await check('/admin/', 200);
   assert.ok(login.text.includes('action="/admin/login"') && login.text.includes('type="password"'), '缺少登录表单');
@@ -101,6 +167,7 @@ try {
   assert.ok(health.headers['content-type']?.startsWith('application/json') && health.text.includes('"profiles"'));
   await check('/admin/api/media', 200, { cookie });
   await check('/admin/api/streams', 200, { cookie });
+  await checkInquiries(cookie, room.showroom);
   const denied = [403, 404, 405];
   await check('/api/media/test.mp4', denied, { method: 'PUT' });
   await check('/api/streams', denied, { method: 'POST' });
@@ -109,7 +176,8 @@ try {
   await check('/api/streams', 403, { port });
   await check('/admin/logout', 303, { method: 'POST', cookie });
   await check('/admin/api/health', 401, { cookie });
-  console.log('公网模式验证通过，已检查公开直播间、管理登录和退出、会话属性及接口隔离。');
+  await check('/admin/api/inquiries', 401, { cookie });
+  console.log('公网模式验证通过，已检查公开直播间、管理登录和退出、咨询留资、会话属性及接口隔离。');
 } finally {
   try {
     if (child?.pid && child.exitCode === null && !child.signalCode) {

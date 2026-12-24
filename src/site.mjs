@@ -48,5 +48,5 @@ export async function createSite({ configPath, internalToken, studio, origin }) 
     }
     return true;
   }
-  return { internalToken, handle };
+  return { internalToken, handle, inquiries: studio.inquiries };
 }

@@ -159,6 +159,8 @@ body:not(.inside) #gesture .cabin,.inside #gesture .outside,.detail #gesture{dis
   #doors{max-width:96vw;overflow:auto;scrollbar-width:none}
 }
 </style>
+<link rel="stylesheet" href="./consult.css">
+<script type="module" src="./consult.mjs"></script>
 <noscript><style>#cover #loading{display:none}</style></noscript>
 </head>
 <body>
@@ -205,6 +207,51 @@ body:not(.inside) #gesture .cabin,.inside #gesture .outside,.detail #gesture{dis
   <button id="retry">重试</button>
  </div>
 </div>
+<button id="consultOpen" hidden aria-haspopup="dialog" aria-controls="consult">
+  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 16.3A8.3 8.3 0 0 1 3 11c0-4.5 4-8 9-8s9 3.5 9 8-4 8-9 8a10 10 0 0 1-3-.45L4 21z"/><path d="M8 10h8m-8 3.5h5"/></svg>
+  购车咨询
+</button>
+<dialog id="consult" aria-labelledby="consultTitle">
+  <div class="consultCard">
+    <button id="consultClose" aria-label="关闭购车咨询" autofocus>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
+    </button>
+    <div class="consultCar">理想 MEGA Home</div>
+    <h2 id="consultTitle">购车咨询</h2>
+    <form id="consultForm" method="post" action="/api/inquiries" autocomplete="off" novalidate>
+      <fieldset>
+        <legend>你想了解什么？</legend>
+        <div class="consultChoices">
+          <label><input type="radio" name="intent" value="了解报价" checked><span>了解报价</span></label>
+          <label><input type="radio" name="intent" value="预约试驾"><span>预约试驾</span></label>
+          <label><input type="radio" name="intent" value="车型咨询"><span>车型咨询</span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>联系方式</legend>
+        <div class="consultField">
+          <select name="channel" aria-label="联系渠道">
+            <option value="phone">手机号</option>
+            <option value="wechat">微信号</option>
+          </select>
+          <input id="consultContact" type="tel" inputmode="tel" required maxlength="20" placeholder="请输入 11 位手机号"
+            aria-label="手机号" aria-describedby="consultError" autocapitalize="off" spellcheck="false">
+        </div>
+      </fieldset>
+      <label class="consultConsent">
+        <input type="checkbox" required name="consent">
+        <span>我同意直播间运营方就本次购车咨询联系我。<br>联系方式仅管理员可见，保存 30 天后自动删除。</span>
+      </label>
+      <p id="consultError" role="alert" hidden></p>
+      <button class="consultPrimary" id="consultSend" type="submit">提交咨询</button>
+    </form>
+    <div id="consultDone" hidden>
+      <div class="consultCheck"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg></div>
+      <p role="status">直播间已收到你的咨询。<br>请留意后续联系。</p>
+      <button class="consultPrimary" id="consultReturn">继续看车</button>
+    </div>
+  </div>
+</dialog>
 <script defer src="./viewer.js"></script>
 </body>
 </html>
